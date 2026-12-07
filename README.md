@@ -4,9 +4,94 @@
 
 [Source code](index.html) · [License](LICENSE) · [Pages settings](https://github.com/Aggredicus/Conical-Diffraction-Laser-Demo/settings/pages)
 
-> The link above is the intended GitHub Pages address. It becomes available after the initial changes are merged and Pages is configured to publish from main.
+> The links use the GitHub Pages address; publishing must be configured for main.
 
 An interactive, dependency-free laboratory for exploring how a laser scattered by a rotating metallic cross produces straight diffraction spikes, curved arcs, and nearly circular rings. Rotate the wire by an angle θ and discover the relationship between wavevector conservation, cylindrical symmetry, conic sections, and diffraction.
+
+## New: comparative 3D welded-cross laboratory
+
+**[Launch the 3D welded-cross comparison](https://aggredicus.github.io/Conical-Diffraction-Laser-Demo/welded.html)** · [Original cone model](index.html)
+
+The new laboratory compares two selectable assemblies at identical optical settings. Open [welded.html](welded.html) from the repository (keep optics.js and welded.js beside it), or use the hosted link. No external libraries are required.
+
+### Construction hypotheses
+
+The actual fabrication and weld profile are not known from the video. The comparison includes four explicitly defined geometric hypotheses:
+
+| Assembly | Finite solid construction |
+|---|---|
+| Two perpendicular stacked rods (default A) | Two full cylinders, one along x and one along y, with their centers separated along z by one diameter. Their surfaces touch at the crossing; optional overlap approximates embedding, not a physical weld bead. |
+| Four mitered arms (default B) | Four radial half-length rods along +x, +y, −x, −y. Each tip is clipped by two planes at ±45° to its axis, forming a 90° V-shaped miter. Joined faces are internal, not free mirrors. |
+| Two parallel tangent rods | A pair of full parallel cylinders, separated transversely by one diameter; optional overlap. |
+| Single rod | One finite cylinder as a reference. |
+
+For an arm with local axial coordinate s and circular cross-section coordinates v,w, radius r and half-length h, the mitered solid is
+
+$
+0\le s\le h,\quad v^2+w^2\le r^2,\quad s\ge |v|.
+$
+
+The last inequality clips the rod to a 90° sector in the cross plane. All pieces are rotated as a rigid body by $R_z(\psi)R_y(-\theta)R_x(\phi)$, preserving the perpendicular axes. θ runs through the entire 360°; independent azimuth, roll, camera orbit and wide-angle screen tilt are available. The geometry can be explored without assuming that the mitered interior acts as an optical reflector.
+
+### 1. Exact projected obstacle for the geometric hypotheses
+
+For each pixel, intersect four subpixel rays parallel to +z with each finite cylinder and its clipping planes. A ray is blocked if it intersects **any** of the solids; overlapping shadows must not be added twice. This produces an antialiased geometric opacity mask $M(x,y)$ from the actual rotated assembly, not a hand-drawn cross. The mesh and ray mask use the same rod definitions. The mesh is a faceted visualization; ray intersections are analytic.
+
+### 2. Coherent scalar diffraction from the projected obstacle
+
+For incident Gaussian field amplitude $G(x,y)=\exp[-(x^2+y^2)/w^2]$, the complementary blocked field is $E_b=-GM$. The Fraunhofer approximation to the scattered field is its two-dimensional Fourier transform:
+
+$
+A(f_x,f_y)=\mathcal F\{E_b\},\qquad I=|A|^2.
+$
+
+A radix-2 FFT computes the complex field. If the computational window is W and the grid size is N, the mask pitch is W/N, the far-field frequency spacing is 1/W, and the paraxial screen pitch is $\lambda L/W$. The view's half-width is N times that pitch divided by two. Increase resolution or adjust the window to resolve thin rods; the UI warns about cropping or undersampling. The unscattered incident beam is omitted.
+
+For two disjoint identical projected masks separated by transverse vector a under nearly uniform illumination, the amplitude obtains the factor $2\cos(\pi\mathbf f\cdot\mathbf a)$. This is why the coherent intensity may show additional fringes. If shadows overlap, that factorization does not apply; the union mask is transformed instead. A purely planar mask cannot encode longitudinal phase, reflecting surfaces or full large-angle conical scattering.
+
+### 3. Angular-spectrum propagation
+
+The alternative scalar view multiplies the Fourier components by
+
+$
+H(f_x,f_y;L)=\exp\left[ikL(\sqrt{1-\lambda^2(f_x^2+f_y^2)}-1)\right],
+$
+
+then applies the inverse FFT. The removed carrier phase is irrelevant to intensity; evanescent components are discarded. This is propagation of the **collapsed** blocked field, not a volumetric cylinder boundary solver. The finite FFT window is periodic: use shorter distances, increase the window and resolution, and check for wraparound. The screen pixel pitch equals the mask pitch.
+
+### 4. Approximate wide-angle conical field
+
+For each rod axis u, outgoing unit direction s and incident direction $s_0=(0,0,1)$, define $\mathbf q=\mathbf s-\mathbf s_0$. The axial mismatch is $\mathbf q\cdot\mathbf u$. The ideal infinite rod cone satisfies zero mismatch. The laboratory uses a Gaussian tolerance based on finite illuminated length and pixel resolution. A scalar sinc term in the transverse momentum transfer approximates diffraction; a user-controlled stationary-phase-inspired reflection term approximates the broad ring. The position of each rod's illuminated center introduces phase $-k\mathbf q\cdot\mathbf r_c$.
+
+Complex rod contributions are added before squaring, not as independent brightness images:
+
+$
+I_\text{wide}=\left|\sum_j(A_{d,j}+A_{r,j})e^{-ik\mathbf q\cdot\mathbf r_{c,j}}\right|^2.
+$
+
+This is a heuristic coherent model. For mitered arms it does not integrate the actual clipped side surfaces or internal seams, and cannot establish accurate relative optical power. At axial alignment it omits end-face scattering. It does not implement material-dependent Maxwell boundary conditions or multiple scattering. Dashed cone guides are exact directional geometry for ideal axes through the origin; they are not measured fringe locations. The wide screen can be tilted independently of the beam-normal FFT screen. Each displayed image is peak-normalized with logarithmic exposure; cross-panel brightness is not absolute optical power.
+
+### 5. Experiments to compare the two welds
+
+- Begin at θ = 0°, then rotate to 75°, 90°, and 105°. Compare the broad-ring displacement with the small-angle scalar fringes. At 90° the ideal cone collapses, and the finite end faces remain in the silhouette.
+- Rotate the camera without changing the experimental angles; the optical patterns should remain unchanged.
+- Compare the two full perpendicular rods with the four radial arms. At normal incidence their shadows can be nearly identical, despite different 3D constructions. At oblique incidence their depth offsets and miter shapes can give different shadows and phase contributions.
+- Compare with the parallel pair to isolate two-source interference. Vary wavelength, diameter, length, beam radius, and screen distance independently.
+- Increase the FFT resolution and window size, checking convergence. Compare far-field and angular-spectrum results only within their respective assumptions.
+- Turn reflection amplitude to zero to isolate the approximate wide-angle diffraction term. Turn the dashed guides off to inspect calculated intensity.
+
+The animation updates 3D and wide-angle views while holding FFT frames for responsiveness, then recomputes all views when stopped. The simulator includes no experimental fitting. Calibrated photographs, weld dimensions, incident polarization, and material optical constants would be needed for quantitative validation against the video.
+
+### Verification
+
+Run the numerical tests locally with Node.js:
+
+```sh
+node tests/geometry.cjs
+node tests/welded.cjs
+```
+
+The welded tests cover rigid-body rotations, cone conservation, analytic intersections, miter clipping, shadow symmetry, FFT inversion, Parseval scaling, finite fields, propagation, and screen projection. No physical experimental validation is claimed.
 
 ## Quick start
 
